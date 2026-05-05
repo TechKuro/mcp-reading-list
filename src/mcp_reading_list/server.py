@@ -62,6 +62,15 @@ def search_articles(query: str, limit: int = 10) -> list[dict]:
     return store.search(query)[:limit]
 
 
+@mcp.resource("article://{slug}", mime_type="text/markdown")
+def read_article(slug: str) -> str:
+    """Read a saved article's full markdown content (with frontmatter)."""
+    path = store.root / f"{slug}.md"
+    if not path.exists():
+        raise FileNotFoundError(f"No article with slug {slug!r}")
+    return path.read_text(encoding="utf-8")
+
+
 def main() -> None:
     mcp.run()
 
