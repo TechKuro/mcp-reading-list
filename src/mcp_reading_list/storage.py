@@ -49,3 +49,36 @@ class ArticleStore:
 
     def load(self, path: Path) -> frontmatter.Post:
         return frontmatter.load(path)
+
+    def _summary(self, path: Path, post: frontmatter.Post) -> dict:
+        return {
+            "slug": path.stem,
+            "title": post.metadata.get("title", path.stem),
+            "url": post.metadata.get("url", ""),
+            "tags": post.metadata.get("tags", []) or [],
+            "saved_at": post.metadata.get("saved_at", ""),
+        }
+
+    def summaries(self) -> list[dict]:
+        """Metadata for every saved article, newest first."""
+        items = [self._summary(p, self.load(p)) for p in self.list_all()]
+        items.sort(key=lambda s: s["saved_at"], reverse=True)
+        return items
+
+    def search(self, query: str) -> list[dict]:
+        """Case-insensitive substring match across title, tags, and content."""
+        q = query.lower()
+        matches: list[dict] = []
+        for path in self.list_all():
+            post = self.load(path)
+            haystack = " ".join(
+                [
+                    str(post.metadata.get("title", "")),
+                    " ".join(post.metadata.get("tags", []) or []),
+                    post.content,
+                ]
+            ).lower()
+            if q in haystack:
+                matches.append(self._summary(path, post))
+        matches.sort(key=lambda s: s["saved_at"], reverse=True)
+        return matches

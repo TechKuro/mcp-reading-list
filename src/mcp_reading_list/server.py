@@ -40,6 +40,28 @@ async def save_url(url: str, tags: list[str] | None = None) -> str:
     return f'Saved "{title}" to {path}'
 
 
+@mcp.tool()
+def list_articles(tag: str | None = None, limit: int = 20) -> list[dict]:
+    """List saved articles, newest first.
+
+    Optionally filter to articles with a specific tag.
+    """
+    items = store.summaries()
+    if tag:
+        items = [s for s in items if tag in s["tags"]]
+    return items[:limit]
+
+
+@mcp.tool()
+def search_articles(query: str, limit: int = 10) -> list[dict]:
+    """Search saved articles by keyword across title, tags, and content.
+
+    Returns matching summaries (not full content). Use the article://<slug>
+    resource to read the full text of a specific match.
+    """
+    return store.search(query)[:limit]
+
+
 def main() -> None:
     mcp.run()
 
